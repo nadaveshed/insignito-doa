@@ -1,0 +1,60 @@
+Insignito home assignment — short notes
+======================================
+
+Part 1 (architecture.py)
+------------------------
+Pipeline stages are separate ABCs: DataGatherer -> MainAlgorithm ->
+PostProcessor* -> Tracker. The orchestrator (main / run_once) only depends on
+those interfaces (DIP), so each piece can be swapped without touching the loop.
+
+Post-processors are an ordered Sequence, default empty — that covers 0..N.
+No detection or tracking code here on purpose; just the contracts + wiring.
+
+I used (x, y) as SourceLocation to match the brief. SensorFrame is typed as
+(n_channels, n_samples) to match hardware.get().
+
+
+Part 2 (music_beamformer.py refactor)
+-------------------------------------
+Split the original monolith into config/IO, geometry, MUSIC, peaks, metrics,
+viz, and the evaluation loop — still one file as asked.
+
+Kept the original main() search grid (0..180 deg, 5 deg step) so TP on the
+provided WAVs stays identical. Mic layout / c / nfft etc. still come from
+music_config.yaml. show_plot stays False like the original script.
+
+Verified: TP (<10 deg): 17/52 — same peak / closest-peak printout as before.
+
+
+Part 3
+------
+Task 1 — compute_false_alarms(detections, ground_truth, threshold_deg)
+  Greedy 1-1 matching by angular distance. Unmatched detections = FA.
+  Callable on its own; not tied to MUSIC internals.
+
+Task 2 — plot_angular_errors(...) -> angular_errors.png
+  Per-frame closest-peak error vs frame index, with the 10° TP line.
+
+Task 3 — generate_pdf_report(...)
+  Summary page (TP / FA / error stats) + embeds the angular-error PNG +
+  FA-per-frame bar chart. Uses matplotlib PdfPages (no extra deps).
+
+Task 4 — runtime
+  Bottleneck: pyroomacoustics ModeVector recomputes steering vectors on every
+  locate_sources call. MusicDoaEstimator builds them once for the freq range
+  and reuses across files. Also parallelise WAV processing with a small thread
+  pool (numpy releases the GIL on the heavy bits).
+
+  Rough timing on my machine (52 WAVs): ~33s original -> ~8–15s refactored.
+  Printed DOA / TP lines unchanged.
+
+
+How to run
+----------
+  pip install -r requirements.txt
+  python music_beamformer.py
+
+Outputs:
+  angular_errors.png
+  doa_evaluation_report.pdf
+  console metrics (TP / FA)

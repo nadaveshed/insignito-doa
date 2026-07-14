@@ -1,0 +1,19 @@
+input_dir: moving_sources_outputs
+show_plot: true
+azimuth_deg_range: [-60.0, 60.0]
+elevation_deg_range: [-60.0, 60.0]
+resolution_deg: 3.0
+num_peaks: 2
+nfft: 1024
+hop: 256
+num_src: 2
+fmin: 300.0
+fmax: 4000.0
+speed_of_sound: 343.0
+mics:
+  layout: grid
+  grid_nx: 5
+  grid_ny: 5
+  spacing: 0.05
+  z: 0.0
+  origin_xy: [-0.10, -0.10]
